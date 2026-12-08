@@ -76,8 +76,12 @@ flowchart LR
 - **Analytics:** payroll-to-revenue ratio, return on every riyal of salary, fixed vs. variable costs, profit margin trend
 - **Team:** employee records with alerts for residency permits, work permits, insurance and contracts about to expire
 - Simple data entry (new employee, salary change, invoice, expense, revenue) written straight back to the sheets — the owner no longer opens a spreadsheet
+- **Invoice archive:** every invoice grouped by section (utilities, telecom, labour, government, tax, fees), filterable by year and month, with a link slot for each original document
+- **Payment status:** each employee's salary moves from *approved* (yellow) to *paid* (green), saved per month
+- **Payroll summary image:** one click turns the month's payroll (base, bonuses, extra days, overtime, advances, deductions, net) into an image ready to send on WhatsApp
+- **Comments:** pin a note on any part of the app, reply to it and mark it done — like comments in a design tool
 
-**▶ [Live demo](https://omarhamdymostafa.github.io/service-business-finance-system/demo/webapp/)** — the real interface running on synthetic data (saving is disabled).
+**▶ [Live demo](https://omarhamdymostafa.github.io/service-business-finance-system/demo/webapp/)** — the real interface running on synthetic data (saving is disabled). The demo shows the core screens; the newest features above are in the source under `src/apps-script/`.
 
 | Dashboard | Finance |
 |---|---|
@@ -168,7 +172,7 @@ Open the file in Excel or LibreOffice to calculate. Change a payroll rule or a s
 demo/             Demo workbook + browser demo of the web app (demo/webapp)
 screenshots/      Sheet screenshots (synthetic data)
 src/build/        Python scripts that generate the demo (style · data · build)
-src/apps-script/  Owner web app source (Code.gs + Index.html)
+src/apps-script/  Owner web app source (Code.gs + Index.html + appsscript.json)
 src/webapp-demo/  Mock data layer that runs the web app without Google
 sample-data/      Synthetic inputs as CSV
 ```
