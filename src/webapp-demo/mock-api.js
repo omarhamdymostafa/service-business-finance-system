@@ -7,7 +7,7 @@
   function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
   function ri(a, b) { return Math.round(a + rnd() * (b - a)); }
   var MN = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-  var YEAR = 2026, ACTIVE = 9; // Jan..Sep have data
+  var YEAR = 2026, ACTIVE = 11; // Jan..Nov have data
 
   var EMP = [
     ['أحمد','حلاق أول',3000,300],['خالد','حلاق',2800,300],['يوسف','حلاق',2800,300],
@@ -22,14 +22,16 @@
       var sales = barber ? ri(8500, 17500) * (1 + m * 0.012) : 0;
       var comm = Math.max(0, sales - 4000) * 0.2, bonus = sales >= 10000 ? 300 : 0;
       var otH = [0, 0, 4, 6, 8][ri(0, 4)], otPay = otH * 20;
-      var absD = [0, 0, 0, 1, 2][ri(0, 4)], dAbs = absD * e[2] / 30;
-      var dLate = [0, 0, 0, 25, 50][ri(0, 4)], dAdv = [0, 0, 150, 300, 500][ri(0, 4)];
-      var dues = e[2] + e[3] + comm + bonus + otPay, ded = dAbs + dLate + dAdv;
+      var absD = [0, 0, 0, 1, 2][ri(0, 4)], dAbs = Math.round(absD * e[2] / 30 * 100) / 100;
+      var lateMin = [0, 40, 120, 340, 460][ri(0, 4)], dLate = lateMin > 300 ? Math.round(e[2] / 30 / 10 / 60 * lateMin * 2 * 100) / 100 : 0;
+      var dAdv = [0, 0, 150, 300, 500][ri(0, 4)];
+      var exD = e[1] === 'عامل نظافة' ? [0, 2, 4][ri(0, 2)] : 0, exP = Math.round(exD * 50);
+      var dues = e[2] + e[3] + comm + bonus + otPay + exP, ded = dAbs + dLate + dAdv;
       return { name: e[0], key: e[0], basic: e[2], transport: e[3], h12: 0, sales: Math.round(sales),
-        bonus: bonus, comm: comm, otHours: otH, otPay: otPay, extraDays: 0, extraPay: 0,
+        bonus: bonus, comm: comm, otHours: otH, otPay: otPay, extraDays: exD, extraPay: exP, _abs: absD, _late: lateMin,
         dues: dues, dAbsence: dAbs, dLate: dLate, dAdvance: dAdv, dCash: 0, deductions: ded,
         net: dues - ded, tips: barber ? ri(150, 600) : 0, advReceived: dAdv, manual: 0,
-        allow: e[3] + comm + bonus + otPay };
+        allow: e[3] + comm + bonus + otPay + exP };
     });
   }
   function totals(rows) {
@@ -79,30 +81,31 @@
   var cash = [], bal = 48000, flows = [];
   for (var i = 0; i < 12; i++) {
     if (i >= ACTIVE) { cash.push(null); flows.push(null); continue; }
-    var f = NP[i] * 1.05 - (i === 6 ? 60000 : 0); flows.push(f); bal += f; cash.push(bal);
+    var f = NP[i] * 1.05 - (i === 6 ? 60000 : 0) - (i === 9 ? 25000 : 0); flows.push(f); bal += f; cash.push(bal);
   }
   var CF = [row('المقبوضات من العملاء', REV.map(function (v) { return v == null ? null : v * 1.15; })),
     row('المدفوعات للموردين والمصروفات', OPX.map(function (v, i) { return v == null ? null : -(v + COS[i]); })),
     row('صافي التدفق النقدي للشهر', flows), row('رصيد النقدية آخر الشهر', cash)];
   CF[3].c[12] = bal;
   var vatDue = 26587;
-  var BS = { asOf: '2026-09-30', prev: '2026-08-31', rows: [
-    { label: 'الأصول المتداولة', c: [null, null] }, { label: 'النقدية في البنك', c: [bal * 0.92, (bal - flows[8]) * 0.92] },
-    { label: 'النقدية في الخزينة', c: [bal * 0.08, (bal - flows[8]) * 0.08] },
+  var L = ACTIVE - 1;
+  var BS = { asOf: '2026-11-30', prev: '2026-10-31', rows: [
+    { label: 'الأصول المتداولة', c: [null, null] }, { label: 'النقدية في البنك', c: [bal * 0.92, (bal - flows[L]) * 0.92] },
+    { label: 'النقدية في الخزينة', c: [bal * 0.08, (bal - flows[L]) * 0.08] },
     { label: 'إيجار مدفوع مقدماً', c: [30000, 40000] },
-    { label: 'إجمالي الأصول', c: [bal + 30000, bal - flows[8] + 40000] },
+    { label: 'إجمالي الأصول', c: [bal + 30000, bal - flows[L] + 40000] },
     { label: 'الالتزامات', c: [null, null] }, { label: 'ضريبة القيمة المضافة المستحقة', c: [vatDue, 19200] },
-    { label: 'رواتب مستحقة', c: [SAL[8] + COM[8], SAL[7] + COM[7]] },
+    { label: 'رواتب مستحقة', c: [SAL[L] + COM[L], SAL[L-1] + COM[L-1]] },
     { label: 'حقوق الملكية', c: [null, null] },
     { label: 'رأس المال وجاري الشريك', c: [60000, 60000] },
-    { label: 'الأرباح المحتجزة', c: [bal + 30000 - vatDue - SAL[8] - COM[8] - 60000, bal - flows[8] + 40000 - 19200 - SAL[7] - COM[7] - 60000] },
-    { label: 'إجمالي الالتزامات وحقوق الملكية', c: [bal + 30000, bal - flows[8] + 40000] }] };
-  var TAX = [1, 2, 3].map(function (q) {
-    var s = 0, pu = 0; for (var i = (q - 1) * 3; i < q * 3; i++) { s += REV[i] * 1.15; pu += (SUP[i] + RENT[i] + UTL[i] + MKT[i]) * 1.15; }
+    { label: 'الأرباح المحتجزة', c: [bal + 30000 - vatDue - SAL[L] - COM[L] - 60000, bal - flows[L] + 40000 - 19200 - SAL[L-1] - COM[L-1] - 60000] },
+    { label: 'إجمالي الالتزامات وحقوق الملكية', c: [bal + 30000, bal - flows[L] + 40000] }] };
+  var TAX = [1, 2, 3, 4].map(function (q) {
+    var s = 0, pu = 0; for (var i = (q - 1) * 3; i < q * 3; i++) { if (REV[i] == null) continue; s += REV[i] * 1.15; pu += (SUP[i] + RENT[i] + UTL[i] + MKT[i]) * 1.15; }
     var out = s * 0.15 / 1.15, inp = pu * 0.15 / 1.15, due = out - inp;
-    var paid = q === 3 ? 6000 : (q === 2 ? due * 0.5 : due);
+    var paid = q === 4 ? 0 : (q === 3 ? due * 0.6 : due);
     return { year: YEAR, q: q, key: YEAR + '-Q' + q, sales: s, out: out, purch: pu, inp: inp, due: due, paid: paid,
-      payDate: '', state: paid >= due ? 'مسدد' : 'سداد جزئي' };
+      payDate: '', state: q === 4 ? 'لم يحن موعده' : (paid >= due ? 'مسدد' : 'سداد جزئي') };
   });
   var YR = { years: ['2024', '2025', '2026'], rows: [
     { label: 'صافي الإيرادات', c: [880000, 1010000, totRev] },
@@ -174,10 +177,132 @@
   TEAM.push({ no: 9, name: 'رامي', branch: 'فرع الشمال', nat: 'مصري', job: 'حلاق', basic: 2400, transport: 250,
     status: 'انتهت الخدمة', hire: '2022-02-01', contractEnd: '2026-03-31', iqamaExp: '2026-04-30', iqamaDays: -180, contractDays: -200, docAlert: '' });
 
+
+  /* ================= newer screens (v2) ================= */
+  function EXTRA(API) {
+    function d2(n) { return ('0' + n).slice(-2); }
+    /* sales detail per employee */
+    var SD = [];
+    Object.keys(PAY).forEach(function (m) { PAY[m].forEach(function (r) {
+      if (!r.sales) return;
+      var prd = Math.round(r.sales * 0.08), sub = Math.round(r.sales * 0.05), srv = r.sales - prd - sub;
+      SD.push({ year: YEAR, month: m, name: r.name, services: srv, products: prd, subs: sub, total: r.sales,
+        excess: Math.max(0, r.sales - 10000), share: Math.round(r.comm) }); }); });
+    API.api_salesDetail = function () { return SD; };
+    API.api_incRules = function () { return { b1: 10000, v1: 500, b2: 20000, ded: 0.2, srv: 0.5, prd: 0.05 }; };
+    API.api_salesStamp = function () { return { month: MN[ACTIVE - 1] + ' ' + YEAR,
+      desc: 'مبيعات الشهر — شبكة وأونلاين (من نظام الحجز)', note: 'آخر تحديث: ' + YEAR + '-' + d2(ACTIVE) + '-28' }; };
+
+    /* attendance */
+    function att(y, m) {
+      var rows = PAY[m] || [], top = '', bv = 0;
+      rows.forEach(function (r) { if (r.sales > bv) { bv = r.sales; top = r.name; } });
+      return { ready: true, url: '#', days: 30, allow: 300, mult: 2, top: top, cleaned: 0,
+        rows: rows.map(function (r) { var base = r.basic, dv = base / 30, mv = dv / 10 / 60;
+          return { name: r.name, lateMin: r._late, absDays: r._abs, base: base, dayValue: Math.round(dv * 100) / 100,
+            minuteValue: Math.round(mv * 10000) / 10000, absence: r.dAbsence, late: r.name === top ? 0 : r.dLate,
+            exempt: r.name === top, hours: 10, lockAbs: false, lockLate: false }; }) };
+    }
+    API.api_attendance = att;
+    API.api_attYear = function (y) {
+      var E = {}, M = {};
+      Object.keys(PAY).forEach(function (mo) { PAY[mo].forEach(function (r) {
+        if (!r._late && !r._abs) return;
+        var e = E[r.name] || (E[r.name] = { name: r.name, late: 0, abs: 0, months: {}, worst: '', worstV: 0 });
+        e.late += r._late; e.abs += r._abs; e.months[mo] = { late: r._late, abs: r._abs };
+        if (r._late > e.worstV) { e.worstV = r._late; e.worst = mo; }
+        var mm = M[mo] || (M[mo] = { late: 0, abs: 0 }); mm.late += r._late; mm.abs += r._abs; }); });
+      var rows = Object.keys(E).map(function (k) { return E[k]; }).sort(function (a, b) { return b.late - a.late; });
+      return { ready: true, year: y, months: MN, rows: rows, byMonth: M, url: '#' };
+    };
+    API.api_setupAttendance = function () { return { url: '#', created: false }; };
+    ['api_attAuto', 'api_attCancel', 'api_attRefresh'].forEach(function (n) {
+      API[n] = function (y, m) { return API.api_payroll(y, m); }; });
+
+    /* ledger by range */
+    API.api_ledgerR = function (y, a, b, limit) { var out = [];
+      for (var k = b; k >= a; k--) out = out.concat(ledger(y, k)); return out.slice(0, limit || 300); };
+    API.api_finBreakdownR = function (y, a, b) {
+      var mc = {}, mp = {}, t = 0, n = 0;
+      for (var k = a; k <= b; k++) { var bd = breakdown(y, k).month;
+        bd.cats.forEach(function (c) { mc[c.name] = (mc[c.name] || 0) + c.value; });
+        bd.parties.forEach(function (c) { mp[c.name] = (mp[c.name] || 0) + c.value; }); t += bd.total; n += bd.count; }
+      function top(o, k2) { var x = Object.keys(o).map(function (q) { return { name: q, value: o[q] }; });
+        x.sort(function (p, q) { return q.value - p.value; }); return k2 ? x.slice(0, k2) : x; }
+      return { month: { cats: top(mc), parties: top(mp, 10), total: t, count: n } };
+    };
+
+    /* invoice archive */
+    var SEC = [
+      { k: 'rent', n: 'الإيجارات', f: 'سنة أو كل 6 شهور', ic: '🏠' }, { k: 'labor', n: 'العمالة والتأشيرات', f: 'حسب رخصة كل عامل', ic: '🪪' },
+      { k: 'fees', n: 'عمولات الدفع والحجز', f: 'كل شهر', ic: '💳' }, { k: 'buy', n: 'المشتريات والمستلزمات', f: 'حسب الطلب', ic: '🛒' },
+      { k: 'tel', n: 'الاتصالات والإنترنت', f: 'كل شهر', ic: '📶' }, { k: 'gov', n: 'الرخص الحكومية', f: 'كل سنة', ic: '🏛️' },
+      { k: 'elec', n: 'الكهرباء والمياه', f: 'كل شهر', ic: '⚡' }, { k: 'subs', n: 'الاشتراكات والبرامج', f: 'كل شهر', ic: '💻' },
+      { k: 'mkt', n: 'التسويق والرسائل', f: 'كل سنة', ic: '📣' }, { k: 'tax', n: 'الضريبة', f: 'كل 3 شهور', ic: '🧾' },
+      { k: 'misc', n: 'المصروفات والصيانة', f: 'حسب الحاجة', ic: '🛠️' }];
+    var INV = [], no = 1000;
+    function inv(s, y, mo, day, v, b, amt, st) { no++;
+      var sec = SEC.filter(function (e) { return e.k === s; })[0], ds = y + '-' + d2(mo) + '-' + d2(day);
+      INV.push({ s: s, d: ds, v: v, b: b, n: 'INV-' + no, m: Math.round(amt * 100) / 100, st: st || 'ok',
+        p: 'فواتير المنشأة/' + y + '/' + sec.n + '/' + d2(mo) + '/' + v + ' - ' + d2(day) + '.pdf', src: no % 3 ? 'm' : 'f' }); }
+    [2025, 2026].forEach(function (y) {
+      var last = y === 2026 ? ACTIVE : 12;
+      for (var mo = 1; mo <= last; mo++) {
+        inv('elec', y, mo, 6, 'شركة الكهرباء', 'كهرباء المحل', 900 + ri(0, 700));
+        inv('elec', y, mo, 9, 'شركة المياه', 'مياه المحل', 120 + ri(0, 80));
+        inv('tel', y, mo, 4, 'شركة الاتصالات', 'إنترنت المحل', 345);
+        inv('fees', y, mo, 2, 'نظام الحجز', 'عمولات الحجز والتحصيل', 600 + ri(0, 500));
+        inv('subs', y, mo, 1, 'برنامج المحاسبة', 'اشتراك شهري', 199);
+        inv('buy', y, mo, 12, 'مؤسسة النخبة للمستلزمات', 'مستلزمات الحلاقة', 2500 + ri(0, 3000));
+        if (mo % 2) inv('buy', y, mo, 20, 'شركة الإمداد التجارية', 'النظافة والضيافة', 400 + ri(0, 400));
+        if (mo % 4 === 2) inv('misc', y, mo, 15, 'ورشة التبريد', 'صيانة المكيفات', 650 + ri(0, 700));
+        if (mo % 3 === 1) inv('tax', y, mo, 28, 'هيئة الزكاة والضريبة', 'سداد ضريبة القيمة المضافة', 9000 + ri(0, 6000));
+        if (mo === 1 || mo === 7) inv('rent', y, mo, 3, 'شركة الأفق العقارية', 'إيجار المحل — 6 شهور', 60000);
+        if (mo === 3) inv('gov', y, mo, 10, 'البلدية', 'تجديد رخصة المحل', 2200);
+        if (mo === 5 || mo === 10) inv('labor', y, mo, 18, 'منصة العمالة', 'تجديد رخصة عمل وإقامة', 9700 + ri(0, 2000));
+        if (mo === 9) inv('mkt', y, mo, 5, 'وكالة ومضة', 'حملة إعلانية سنوية', 8000);
+      }
+    });
+    INV[INV.length - 3].st = 'no';
+    INV.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+    var LINKS = { elec: [{ t: 'الكهرباء', u: 'https://www.se.com.sa' }, { t: 'المياه', u: 'https://www.nwc.com.sa' }],
+      tel: [{ t: 'شركة الاتصالات', u: 'https://example.com' }], labor: [{ t: 'قوى', u: 'https://www.qiwa.sa' }, { t: 'مقيم', u: 'https://muqeem.sa' }],
+      gov: [{ t: 'بلدي', u: 'https://balady.gov.sa' }], tax: [{ t: 'الزكاة والضريبة', u: 'https://zatca.gov.sa' }] };
+    function dueList() { var t = new Date(), out = [];
+      [['اشتراك برنامج المحاسبة', 199, 4, 'شهري'], ['إنترنت المحل', 345, 9, 'شهري'], ['نظام الحجز', 0, 14, 'شهري'],
+       ['تجديد السجل التجاري', 1200, 21, 'سنوي'], ['التأمين الطبي للموظفين', 7600, -3, 'سنوي']].forEach(function (x) {
+        var d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + x[2]);
+        out.push({ n: x[0], m: x[1], d: d.toISOString().slice(0, 10), left: x[2], per: x[3] }); });
+      return out.sort(function (a, b) { return a.left - b.left; }); }
+    API.api_invArchive = function () { return { sec: SEC, rows: INV, links: LINKS, due: dueList(), root: false }; };
+    API.api_invSetLink = function (k, t, u) { (LINKS[k] = LINKS[k] || []).push({ t: t || 'ادفع', u: u }); return LINKS; };
+    API.api_invDelLink = function (k, i) { (LINKS[k] || []).splice(i, 1); return LINKS; };
+    API.api_invSetRoot = function () { throw new Error('النسخة التجريبية للعرض فقط — الحفظ متوقف'); };
+
+    /* comments (kept in this tab only) */
+    var CM = [{ id: 'c1', v: 'pay', x: 62, y: 38, hint: 'الرواتب', who: 'المالك', txt: 'ممكن نضيف عمود للمواصلات لوحده؟',
+      t: YEAR + '-' + d2(ACTIVE) + '-20T10:00:00Z', done: false, re: [{ who: 'المحلل', txt: 'تمام — اتضاف في صورة الواتساب', t: YEAR + '-' + d2(ACTIVE) + '-21T09:00:00Z' }] }];
+    function cmCopy() { return JSON.parse(JSON.stringify(CM)); }
+    API.api_cmtList = cmCopy;
+    API.api_cmtAdd = function (c) { if (!String(c.txt || '').trim()) throw new Error('اكتب التعليق');
+      CM.push({ id: 'c' + Date.now(), v: c.v || '', x: +c.x || 0, y: +c.y || 0, hint: c.hint || '', who: c.who || 'المالك',
+        txt: c.txt, t: new Date().toISOString(), done: false, re: [] }); return cmCopy(); };
+    API.api_cmtReply = function (id, who, txt) { CM.forEach(function (o) { if (o.id === id) o.re.push({ who: who, txt: txt, t: new Date().toISOString() }); }); return cmCopy(); };
+    API.api_cmtDone = function (id, done) { CM.forEach(function (o) { if (o.id === id) o.done = !!done; }); return cmCopy(); };
+    API.api_cmtDel = function (id) { CM = CM.filter(function (o) { return o.id !== id; }); return cmCopy(); };
+
+    /* salary paid status (kept in this tab only) */
+    var PD = {}; PD[YEAR + '_' + MN[ACTIVE - 1]] = { 'أحمد': YEAR + '-12-02', 'خالد': YEAR + '-12-02', 'عمر': YEAR + '-12-03', 'يوسف': 'ap', 'سامي': 'ap' };
+    API.api_paidGet = function (y, m) { return JSON.parse(JSON.stringify(PD[y + '_' + m] || {})); };
+    API.api_paidSet = function (y, m, name, on) { var o = PD[y + '_' + m] || (PD[y + '_' + m] = {});
+      if (on === true || on === 'ok') o[name] = new Date().toISOString().slice(0, 10); else if (on === 'ap') o[name] = 'ap'; else delete o[name];
+      return JSON.parse(JSON.stringify(o)); };
+  }
+
   var API = {
     api_bootstrap: function () {
       var periods = []; for (var m = 0; m < ACTIVE; m++) periods.push({ year: YEAR, month: MN[m], label: MN[m] + ' ' + YEAR });
-      return { months: MN, employees: EMP.map(function (e) { return e[0]; }), periods: periods };
+      return { months: MN, employees: EMP.map(function (e) { return e[0]; }), periods: periods, def: { year: YEAR, month: MN[ACTIVE - 1] } };
     },
     api_payroll: function (y, m) { var rows = (PAY[m] || []).slice().sort(function (a, b) { return b.net - a.net; });
       return { rows: rows, totals: totals(rows), year: y, month: m, otRate: 20 }; },
@@ -208,8 +333,10 @@
         tips: r.tips, comm: r.comm, basic: r.basic, ot: r.otPay }); }); }); return out; },
     api_employee: function () { return { info: null, history: [] }; },
     api_hrLink: function () { return '#'; }, api_finLink: function () { return '#'; },
-    api_archiveMonths: function () { return []; }
+    api_dayLink: function () { return '#'; }, api_attLink: function () { return '#'; },
+    api_archiveMonths: function () { return []; }, api_archive: function () { return []; }
   };
+  EXTRA(API);
   ['api_saveAttendance', 'api_saveSalaryChange', 'api_saveAdvance', 'api_addEmployee', 'api_updateEmployee',
    'api_addLedger', 'api_addEmpCost', 'api_addAdvance'].forEach(function (n) {
     API[n] = function () { throw new Error('النسخة التجريبية للعرض فقط — الحفظ متوقف'); }; });

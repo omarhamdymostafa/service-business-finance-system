@@ -81,7 +81,7 @@ flowchart LR
 - **Payroll summary image:** one click turns the month's payroll (base, bonuses, extra days, overtime, advances, deductions, net) into an image ready to send on WhatsApp
 - **Comments:** pin a note on any part of the app, reply to it and mark it done — like comments in a design tool
 
-**▶ [Live demo](https://omarhamdymostafa.github.io/service-business-finance-system/demo/webapp/)** — the real interface running on synthetic data (saving is disabled). The demo shows the core screens; the newest features above are in the source under `src/apps-script/`.
+**▶ [Live demo](https://omarhamdymostafa.github.io/service-business-finance-system/demo/webapp/)** — the real interface running on synthetic data (saving is disabled). Every screen works, including the invoice archive, payment status and comments (changes last only for your browser tab).
 
 | Dashboard | Finance |
 |---|---|
@@ -91,9 +91,13 @@ flowchart LR
 |---|---|
 | ![Payroll](screenshots/webapp-pay.png) | ![Analytics](screenshots/webapp-ana.png) |
 
-| Team & document alerts |
+| Team & document alerts | Invoice archive |
+|---|---|
+| ![Team](screenshots/webapp-team.png) | ![Invoices](screenshots/webapp-inv.png) |
+
+| Salary payment status |
 |---|
-| ![Team](screenshots/webapp-team.png) |
+| ![Payment status](screenshots/webapp-paystatus.png) |
 
 ### 6. Power BI report
 - Management view of sales, expenses and profitability on the same data

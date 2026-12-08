@@ -11,7 +11,7 @@ ROOT = HERE.parents[1]
 src = (ROOT / "src/apps-script/Index.html").read_text(encoding="utf-8")
 mock = (HERE / "mock-api.js").read_text(encoding="utf-8")
 
-badge = ('<div style="position:fixed;bottom:14px;left:14px;z-index:9999;background:#4FBFA9;'
+badge = ('<div style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9999;background:#4FBFA9;'
          'color:#06231E;font:600 12px system-ui;padding:6px 12px;border-radius:999px">'
          'نسخة تجريبية — بيانات وهمية</div>')
 out = src.replace("<head>", "<head>\n<script>\n" + mock + "\n</script>", 1)
