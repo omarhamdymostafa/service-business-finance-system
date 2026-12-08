@@ -83,7 +83,7 @@ flowchart LR
 
 **▶ [Live demo](https://omarhamdymostafa.github.io/service-business-finance-system/demo/webapp/)** — the real interface running on synthetic data (saving is disabled). Every screen works, including the invoice archive, payment status and comments (changes last only for your browser tab).
 
-**🎬 [2-minute walkthrough video](demo/owner-dashboard-demo.mp4)** — every screen with Arabic captions.
+**🎬 [Walkthrough video](demo/owner-dashboard-demo.mp4)** — every screen, with Egyptian Arabic voice-over and captions.
 
 | Dashboard | Finance |
 |---|---|
